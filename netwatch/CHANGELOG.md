@@ -1,3 +1,7 @@
+## 1.0.33
+- Bộ cài tải từ web NetWatch tại mang.vietphuong.io.vn dùng địa chỉ HTTPS mới.
+- Bản nâng cấp collector v7 chuyển router đang dùng mang.homephuongtrang.online sang địa chỉ mới, giữ mã dự án và khóa kết nối.
+
 ## 1.0.32
 - Dùng logo chủ dự án cho biểu tượng và logo add-on Home Assistant.
 - Đồng bộ logo trang đăng nhập, thanh bên và biểu tượng tab trình duyệt.

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {installer,upgradeInstaller} from '../lib/routeros.ts';
+import {installer,routerIngestOrigin,upgradeInstaller} from '../lib/routeros.ts';
 const token='f'.repeat(64);
 function decode(value:string){return value.slice(1,-1).replace(/\\([\\"$n])/g,(_,c)=>c==='n'?'\n':c);}
 function source(script:string,name:string){const prefix=':local '+name+' ';const line=script.split('\n').find(x=>x.startsWith(prefix));assert.ok(line);return decode(line.slice(prefix.length));}
@@ -31,3 +31,15 @@ for(const mode of ['infrastructure','pppoe']){
 test('collector v7 covers 100 configured IPs in both installation modes',()=>{for(const mode of ['infrastructure','pppoe']){const script=source(installer('http://localhost:8080','',token,'main',mode),'nwSource');assert.ok(script.includes('$nwProbeCount < 100'));assert.ok(script.includes('"collector"=7'));assert.ok(!script.includes('$nwProbeCount < 16'));}});
 
 test('RTT collector reuses the two existing pings and only counts successful echo replies',()=>{const code=source(installer('http://localhost:8080','',token),'nwSource');assert.ok(code.includes('count=2 interval=300ms as-value'));assert.ok(code.includes('[:tonsec [:totime ($nwPingRow->"time")]]'));assert.ok(code.includes('$nwStatus = "echo reply"'));assert.ok(code.includes('->"rttUs"'));assert.equal((code.match(/\/ping address=/g)||[]).length,2);});
+
+test('hosted installer uses the new HTTPS address and respects custom installations',()=>{
+ const origin='https://mang.vietphuong.io.vn';
+ assert.equal(routerIngestOrigin('http://mang.vietphuong.io.vn/api/pair'),origin);
+ assert.equal(routerIngestOrigin('http://127.0.0.1/api/pair','http://mang.homephuongtrang.online'),origin);
+ assert.equal(routerIngestOrigin(origin+'/api/pair','http://192.168.1.50:8080'),'http://192.168.1.50:8080');
+ assert.equal(routerIngestOrigin('http://localhost:8080/api/pair'),'http://localhost:8080');
+ const upgrade=upgradeInstaller();
+ assert.ok(upgrade.includes('mang.homephuongtrang.online'));
+ assert.ok(upgrade.includes('[:pick $nwConfig $nwPrefixLength [:len $nwConfig]]'));
+ assert.ok(upgrade.includes(origin));
+});
